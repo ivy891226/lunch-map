@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#d93a2b">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="午餐地圖">
+<title>午餐地圖</title>
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
+<link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="./style.css">
+<script type="module" src="./app.js"></script>
+<script>
+if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));
+</script>
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <h1>午餐地圖 <span class="role" id="role" hidden>管理員</span></h1>
+    <p id="area">小巨蛋・南京東路四段一帶的公司附近午餐</p>
+    <button class="spin" id="spin" type="button">🎰 今天吃什麼？</button>
+    <div class="hint" id="hint"></div>
+  </div>
+</header>
+
+<main class="band">
+  <div class="wrap">
+    <div class="setup" id="setup" hidden>還沒有設定 Firebase。請照 README 的步驟，把專案設定貼到 <code>firebase-config.js</code>。</div>
+
+    <section class="admin" id="admin" hidden aria-labelledby="adminT">
+      <div class="adminbar">
+        <h2 id="adminT">管理員後台</h2>
+        <span class="small" id="adminWho"></span>
+        <button class="mini" id="logout" type="button">登出</button>
+      </div>
+      <button class="btn" id="seed" type="button" hidden>匯入初始資料</button>
+      <h3 class="sub">待審核的加店申請 <span class="badge zero" id="reqN">0</span></h3>
+      <div class="reqs" id="reqs"></div>
+      <div class="small">核准後會加入名單，大家的畫面會同步更新。名單裡的店可以在下方卡片上編輯或刪除。</div>
+    </section>
+
+    <div class="fl">
+      <div class="lab">分類</div>
+      <div class="chips" id="cats"></div>
+      <div class="lab">價位（每人）</div>
+      <div class="chips" id="prices"></div>
+    </div>
+    <div class="count"><span id="count"></span><span class="status" id="status" role="status"></span></div>
+    <div class="grid" id="list"></div>
+
+    <details class="add" id="addbox">
+      <summary id="addSum">＋ 推薦一家店（加店申請）</summary>
+      <form id="form">
+        <label>店名<input id="fName" required maxlength="60" autocomplete="off"></label>
+        <div class="row2">
+          <label>分類<select id="fCat"></select></label>
+          <label>價位（NT$）<input id="fPrice" type="number" min="0" max="5000" step="1" inputmode="numeric" required></label>
+        </div>
+        <label>地址<input id="fAddr" required maxlength="120" autocomplete="off"></label>
+        <label>備註（選填）<input id="fNote" maxlength="80" autocomplete="off"></label>
+        <label id="whoLab">你的名字<input id="fWho" required maxlength="30" autocomplete="name"></label>
+        <button class="btn" type="submit" id="fBtn">送出申請</button>
+        <div class="fmsg" id="fMsg" role="status"></div>
+        <div class="small" id="fHelp">管理員審核通過後，所有人的名單會同步更新。</div>
+      </form>
+    </details>
+  </div>
+</main>
+
+<footer class="band foot">
+  <div class="wrap footin">
+    <details class="howto">
+      <summary>📲 怎麼加到手機主畫面？</summary>
+      <p><b>iPhone</b>：用 Safari 打開這個網址 → 點下方的「分享」按鈕 → 選「加入主畫面」。</p>
+      <p><b>Android</b>：用 Chrome 打開這個網址 → 點右上角「⋮」→ 選「安裝應用程式」或「加到主畫面」。</p>
+    </details>
+    <button class="linkbtn" id="login" type="button">管理員登入</button>
+  </div>
+</footer>
+
+<div class="ov" id="ov" role="dialog" aria-modal="true" aria-labelledby="mt">
+  <div class="mach">
+    <button class="x" id="close" type="button" aria-label="關閉">×</button>
+    <h2 id="mt">今天吃什麼？</h2>
+    <div class="win"><div class="reel" id="reel"></div></div>
+    <div class="res" id="res"></div>
+    <button class="again" id="again" type="button">不滿意，再抽一次</button>
+  </div>
+</div>
+
+<div class="ov" id="edov" role="dialog" aria-modal="true" aria-labelledby="edT">
+  <div class="sheet">
+    <button class="x" id="edX" type="button" aria-label="關閉">×</button>
+    <h2 id="edT">編輯餐廳</h2>
+    <div class="small" id="edSub"></div>
+    <form id="edForm">
+      <label>店名<input id="eName" required maxlength="60" autocomplete="off"></label>
+      <div class="row2">
+        <label>分類<select id="eCat"></select></label>
+        <label>價位（NT$）<input id="ePrice" type="number" min="0" max="5000" step="1" inputmode="numeric" required></label>
+      </div>
+      <label>地址<input id="eAddr" required maxlength="120" autocomplete="off"></label>
+      <label>備註（選填）<input id="eNote" maxlength="80" autocomplete="off"></label>
+      <div class="fmsg bad" id="edMsg" role="status"></div>
+      <div class="row2">
+        <button class="btn ghost" type="button" id="edCancel">取消</button>
+        <button class="btn" type="submit" id="edSave">儲存</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" hidden></div>
+</body>
+</html>

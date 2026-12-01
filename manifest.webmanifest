@@ -1,0 +1,16 @@
+{
+  "name": "午餐地圖",
+  "short_name": "午餐地圖",
+  "description": "小巨蛋・南京東路四段一帶的公司附近午餐：拉霸抽籤、篩選、地圖導航",
+  "lang": "zh-Hant",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#d93a2b",
+  "theme_color": "#d93a2b",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
