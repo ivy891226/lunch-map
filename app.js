@@ -195,27 +195,38 @@ $('form').addEventListener('submit', async e => {
 
 // ── 管理員：登入 / 登出 ───────────────────────────
 let stopReqs = null;
+// 讀得到申請 = 安全規則認定是管理員；讀不到就不是。
+// 剛登入的瞬間資料庫可能還沒拿到登入身分，所以第一次被拒時先更新身分、稍等再試一次。
+function listenAsAdmin(u, attempt) {
+  stopReqs = onSnapshot(query(collection(db, 'requests'), orderBy('createdAt')), { includeMetadataChanges: true }, snap => {
+    if (me !== u) return;
+    if (snap.metadata.fromCache && !isAdmin) return; // 等伺服器確認
+    const first = !isAdmin;
+    isAdmin = true; checking = false;
+    reqs = snap.docs.map(d => { const o = d.data({ serverTimestamps: 'estimate' }); return { id: d.id, ...clean(o), requester: str(o.requester, LIMITS.requester) }; }).filter(q => q.name);
+    if (first) { setFormMode(); toast('已進入管理員模式'); }
+    render();
+  }, async err => {
+    stopReqs = null;
+    if (me !== u) return;
+    if (err.code === 'permission-denied' && attempt < 2) {
+      try { await u.getIdToken(true); } catch (e) {}
+      await new Promise(r => setTimeout(r, 1200));
+      if (me === u) listenAsAdmin(u, attempt + 1);
+      return;
+    }
+    isAdmin = false; checking = false;
+    if (err.code === 'permission-denied') { toast(`${u.email || '這個帳號'} 沒有管理員權限`); signOut(auth); }
+    else toast('後台載入失敗：' + errText(err));
+    setFormMode(); render();
+  });
+}
 if (auth) {
   onAuthStateChanged(auth, u => {
     me = u; isAdmin = false; reqs = [];
     if (stopReqs) { stopReqs(); stopReqs = null; }
     checking = !!u;
-    if (u) {
-      // 讀得到申請 = 安全規則認定是管理員；讀不到就不是
-      stopReqs = onSnapshot(query(collection(db, 'requests'), orderBy('createdAt')), { includeMetadataChanges: true }, snap => {
-        if (snap.metadata.fromCache && !isAdmin) return; // 等伺服器確認
-        const first = !isAdmin;
-        isAdmin = true; checking = false;
-        reqs = snap.docs.map(d => { const o = d.data({ serverTimestamps: 'estimate' }); return { id: d.id, ...clean(o), requester: str(o.requester, LIMITS.requester) }; }).filter(q => q.name);
-        if (first) { setFormMode(); toast('已進入管理員模式'); }
-        render();
-      }, err => {
-        stopReqs = null; isAdmin = false; checking = false;
-        if (err.code === 'permission-denied') { toast(`${u.email || '這個帳號'} 沒有管理員權限`); signOut(auth); }
-        else toast('後台載入失敗：' + errText(err));
-        setFormMode(); render();
-      });
-    }
+    if (u) listenAsAdmin(u, 0);
     setFormMode(); render();
   });
 }
